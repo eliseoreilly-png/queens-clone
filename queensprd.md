@@ -2,7 +2,7 @@
 
 > **Document type:** Product Requirements Document (PRD)  
 > **Product:** Queens (unlimited play clone)  
-> **Status:** Draft v1.0  
+> **Status:** v1.1 (shipped)  
 > **Last updated:** 2026-05-27  
 > **Source:** SDLC Workshop planning note  
 > **Notion:** [PRD: Queens Unlimited (SDLC Workshop)](https://www.notion.so/36dda74ef04580a692a9cbd5e81ade38)
@@ -11,7 +11,7 @@
 
 ## 1. Executive summary
 
-Build a lightweight, browser-based clone of LinkedIn’s **Queens** logic puzzle so players can solve **more than one puzzle per day**. The product ships as a **public**, **client-only** web app: no backend, no external APIs, and puzzle content delivered from **stubbed local data**.
+Build a lightweight, browser-based clone of LinkedIn’s **Queens** logic puzzle so players can solve **more than one puzzle per day**. The product ships as a **public**, **client-only** web app: no backend, no external APIs, **five built-in puzzles**, and **on-demand boards generated in the browser** with grouped (contiguous) color regions.
 
 ---
 
@@ -63,6 +63,8 @@ LinkedIn releases one Queens puzzle daily at midnight PT. Players who enjoy the 
 | US-3 | Player | See when I violate rules or win | I get clear feedback without guessing |
 | US-4 | Player | Undo my last move or clear the board | I can recover from mistakes |
 | US-5 | Developer | Run the app with only static files | Deployment stays simple and public |
+| US-6 | Player | Generate a new random puzzle from a button | I can keep playing without waiting or redownloading data |
+| US-7 | Player | Give up on a stuck board and get a fresh one | I am not forced to finish an impossible or frustrating layout |
 
 ---
 
@@ -86,6 +88,14 @@ LinkedIn releases one Queens puzzle daily at midnight PT. Players who enjoy the 
 
 - **FR-9:** **Auto-place X’s** — when a crown is placed, mark orthogonally and diagonally adjacent cells with X if still empty.
 - **FR-10:** Simple **hint** — highlight one region that still needs a crown (no LinkedIn API).
+
+### 7.4 In-browser generation (v1.1)
+
+- **FR-11:** Each color region is a **single connected block** (orthogonal adjacency), matching LinkedIn-style layouts.
+- **FR-12:** **Give up and try again** — visible while playing; replaces the board with a newly generated puzzle of the selected size.
+- **FR-13:** **Generate new puzzle** — visible after a win; same generator as FR-12.
+- **FR-14:** Generator runs client-side in `puzzle-generator.js` (no network); user picks generate size 4×4–8×8.
+- **FR-15:** Show brief “Generating…” feedback and disable controls until a valid puzzle is ready.
 
 ---
 
@@ -113,7 +123,7 @@ LinkedIn releases one Queens puzzle daily at midnight PT. Players who enjoy the 
 }
 ```
 
-Puzzles are **not** fetched from LinkedIn. Any future expansion adds entries to the local catalog only.
+Puzzles are **not** fetched from LinkedIn. Built-in catalog lives in `puzzles.js`; generated boards are ephemeral (in memory) unless exported manually.
 
 ---
 
@@ -121,8 +131,9 @@ Puzzles are **not** fetched from LinkedIn. Any future expansion adds entries to 
 
 - Header: product name, current puzzle title, puzzle selector
 - Main: interactive grid, legend for controls
-- Footer actions: Undo, Clear, (optional) Hint, toggle Auto-check / Auto-X
-- Win state: non-blocking celebration message + button to pick another puzzle
+- Footer actions: Undo, Clear, Hint, **Give up and try again** (in progress only)
+- Win state: celebration message, **Next puzzle**, **Generate new puzzle**
+- Settings: toggle Auto-check / Auto-X, **Generate size** selector (4×4–8×8)
 - Mobile: responsive grid; touch targets ≥ 44px
 
 ---
@@ -133,10 +144,11 @@ Puzzles are **not** fetched from LinkedIn. Any future expansion adds entries to 
 |-------|--------|
 | UI | Single-page `index.html` |
 | Logic | `game.js` — validation, win detection, undo stack |
-| Content | `puzzles.js` — stub catalog |
+| Content | `puzzles.js` — built-in catalog |
+| Generator | `puzzle-generator.js` — contiguous regions + solver (browser + CLI script) |
 | Deploy | GitHub Pages or any static host |
 
-**Repository:** `queens-clone` (public)
+**Repository:** [github.com/eliseoreilly-png/queens-clone](https://github.com/eliseoreilly-png/queens-clone) (public)
 
 ---
 
@@ -153,6 +165,7 @@ Puzzles are **not** fetched from LinkedIn. Any future expansion adds entries to 
 1. **M1 — PRD & scaffold:** PRD published, repo initialized, empty grid renders
 2. **M2 — Core loop:** Placement, validation, win detection, 5 stub puzzles
 3. **M3 — Polish:** Undo/clear, settings toggles, responsive layout, README + public repo
+4. **M4 — Generate:** In-browser generator, contiguous regions, give-up / post-win buttons
 
 ---
 
@@ -172,8 +185,10 @@ Puzzles are **not** fetched from LinkedIn. Any future expansion adds entries to 
 
 ## 16. Implementation reference
 
-Local prototype lives in this repository (`queens-clone`): static web app, stubbed `puzzles.js`, no external APIs. Validate puzzles with:
+Local app path: `~/Desktop/cursor/projects/queens-clone`. Static web app; no external APIs.
 
 ```bash
-node validate-puzzles.mjs
+python3 -m http.server 8080          # play locally
+node validate-puzzles.mjs            # verify built-in catalog
+node scripts/generate-contiguous-puzzles.mjs   # print 5 new boards (CLI)
 ```

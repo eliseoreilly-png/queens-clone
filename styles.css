@@ -223,6 +223,36 @@ kbd {
   font-size: 1.1rem;
 }
 
+.win-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: center;
+}
+
+.btn-give-up {
+  border-color: #b45309;
+  color: #fcd34d;
+}
+
+.btn-give-up:hover:not(:disabled) {
+  border-color: #fbbf24;
+}
+
+.size-picker {
+  margin-top: 0.5rem;
+}
+
+.size-picker select {
+  min-width: 6rem;
+  padding: 0.45rem 0.65rem;
+  border-radius: 8px;
+  border: 1px solid #334155;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.95rem;
+}
+
 .footer {
   margin-top: 2rem;
   font-size: 0.8rem;

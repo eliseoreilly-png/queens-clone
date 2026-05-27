@@ -31,7 +31,9 @@ node validate-puzzles.mjs
 
 ## Features (PRD v1)
 
-- 5 stub puzzles with puzzle picker
+- 5 built-in puzzles with puzzle picker
+- **Generate new puzzle** in the browser (contiguous color regions, no API)
+- **Give up and try again** while playing; **Generate new puzzle** after you win
 - Auto-check violations, optional auto-place ×
 - Undo, clear, region hint
 - Keyboard: arrow keys + Space on the grid
@@ -52,8 +54,10 @@ node validate-puzzles.mjs
 | `styles.css` | Layout and theme |
 | `app.js` | UI wiring |
 | `game.js` | Rules, validation, hints |
-| `puzzles.js` | Stub puzzle catalog |
+| `puzzle-generator.js` | Contiguous-region generator (browser + scripts) |
+| `puzzles.js` | Built-in puzzle catalog |
 | `validate-puzzles.mjs` | Dev check that solutions are valid |
+| `scripts/generate-contiguous-puzzles.mjs` | CLI to print five new puzzles |
 
 ## License
 

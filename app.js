@@ -8,6 +8,7 @@ import {
   hintRegion,
   isSolved,
 } from "./game.js";
+import { generatePuzzleAsync } from "./puzzle-generator.js";
 
 const REGION_COLORS = [
   "#f4a4a4",
@@ -25,6 +26,8 @@ const REGION_COLORS = [
   "#e8c896",
 ];
 
+const GENERATED_SELECT_VALUE = "__generated__";
+
 const els = {
   grid: document.getElementById("grid"),
   puzzleSelect: document.getElementById("puzzle-select"),
@@ -33,6 +36,9 @@ const els = {
   btnUndo: document.getElementById("btn-undo"),
   btnClear: document.getElementById("btn-clear"),
   btnHint: document.getElementById("btn-hint"),
+  btnGiveUp: document.getElementById("btn-give-up"),
+  btnGenerateNew: document.getElementById("btn-generate-new"),
+  generateSize: document.getElementById("generate-size"),
   autoCheck: document.getElementById("auto-check"),
   autoX: document.getElementById("auto-x"),
   winBanner: document.getElementById("win-banner"),
@@ -47,6 +53,8 @@ let board = createBoard(currentPuzzle);
 let hintRegionId = null;
 let focusRow = 0;
 let focusCol = 0;
+let generatedCount = 0;
+let isGenerating = false;
 const history = [];
 
 function init() {
@@ -56,20 +64,46 @@ function init() {
     opt.textContent = p.title;
     els.puzzleSelect.appendChild(opt);
   });
+
+  const generatedOpt = document.createElement("option");
+  generatedOpt.value = GENERATED_SELECT_VALUE;
+  generatedOpt.textContent = "Generated puzzle";
+  generatedOpt.hidden = true;
+  els.puzzleSelect.appendChild(generatedOpt);
+
   els.puzzleSelect.value = currentPuzzle.id;
   loadPuzzle(currentPuzzle.id);
 
-  els.puzzleSelect.addEventListener("change", (e) => loadPuzzle(e.target.value));
+  els.puzzleSelect.addEventListener("change", (e) => {
+    if (e.target.value === GENERATED_SELECT_VALUE) return;
+    loadPuzzle(e.target.value);
+  });
   els.btnUndo.addEventListener("click", undo);
   els.btnClear.addEventListener("click", clearBoard);
   els.btnHint.addEventListener("click", showHint);
   els.btnNext.addEventListener("click", nextPuzzle);
+  els.btnGiveUp.addEventListener("click", () => generateAndPlay());
+  els.btnGenerateNew.addEventListener("click", () => generateAndPlay());
   els.autoCheck.addEventListener("change", render);
   els.autoX.addEventListener("change", render);
 }
 
-function loadPuzzle(id) {
-  const puzzle = PUZZLES.find((p) => p.id === id) ?? PUZZLES[0];
+function getGenerateSize() {
+  return Number(els.generateSize.value);
+}
+
+function setGenerating(busy) {
+  isGenerating = busy;
+  els.btnGiveUp.disabled = busy;
+  els.btnGenerateNew.disabled = busy;
+  els.btnUndo.disabled = busy || history.length === 0;
+  els.btnClear.disabled = busy;
+  els.btnHint.disabled = busy;
+  els.puzzleSelect.disabled = busy;
+  els.generateSize.disabled = busy;
+}
+
+function applyPuzzle(puzzle, { fromGenerated = false } = {}) {
   currentPuzzle = puzzle;
   board = createBoard(puzzle);
   history.length = 0;
@@ -78,8 +112,46 @@ function loadPuzzle(id) {
   focusCol = 0;
   els.winBanner.hidden = true;
   els.puzzleTitle.textContent = puzzle.title;
-  els.puzzleSelect.value = puzzle.id;
+  els.generateSize.value = String(puzzle.size);
+
+  const generatedOpt = els.puzzleSelect.querySelector(
+    `option[value="${GENERATED_SELECT_VALUE}"]`,
+  );
+  if (fromGenerated && generatedOpt) {
+    generatedOpt.hidden = false;
+    els.puzzleSelect.value = GENERATED_SELECT_VALUE;
+  } else {
+    const match = PUZZLES.find((p) => p.id === puzzle.id);
+    els.puzzleSelect.value = match ? puzzle.id : GENERATED_SELECT_VALUE;
+  }
+
   render();
+}
+
+function loadPuzzle(id) {
+  const puzzle = PUZZLES.find((p) => p.id === id) ?? PUZZLES[0];
+  applyPuzzle(puzzle, { fromGenerated: false });
+}
+
+async function generateAndPlay() {
+  if (isGenerating) return;
+  const size = getGenerateSize();
+  setGenerating(true);
+  setStatus(`Generating a new ${size}×${size} puzzle…`);
+
+  const puzzle = await generatePuzzleAsync(size);
+  setGenerating(false);
+
+  if (!puzzle) {
+    setStatus("Could not generate a puzzle — try again or pick another size.");
+    render();
+    return;
+  }
+
+  generatedCount += 1;
+  puzzle.title = `Random (${size}×${size}) #${generatedCount}`;
+  applyPuzzle(puzzle, { fromGenerated: true });
+  setStatus("New puzzle ready. Tap a cell: empty → × → ♛.");
 }
 
 function snapshot() {
@@ -123,8 +195,11 @@ function showHint() {
 
 function nextPuzzle() {
   const idx = PUZZLES.findIndex((p) => p.id === currentPuzzle.id);
-  const next = PUZZLES[(idx + 1) % PUZZLES.length];
-  loadPuzzle(next.id);
+  if (idx >= 0) {
+    loadPuzzle(PUZZLES[(idx + 1) % PUZZLES.length].id);
+  } else {
+    loadPuzzle(PUZZLES[0].id);
+  }
 }
 
 function activateCell(row, col) {
@@ -185,6 +260,10 @@ function setStatus(msg) {
   els.status.textContent = msg;
 }
 
+function updateControlVisibility(solved) {
+  els.btnGiveUp.hidden = solved || isGenerating;
+}
+
 function render() {
   const { size, regions } = currentPuzzle;
   const violations = els.autoCheck.checked ? getViolations(board, currentPuzzle) : new Set();
@@ -207,6 +286,7 @@ function render() {
         "aria-label",
         `Row ${r + 1}, column ${c + 1}, region ${regionId + 1}`,
       );
+      btn.disabled = isGenerating;
 
       const state = board[r][c];
       if (state === "x") btn.classList.add("is-x");
@@ -227,17 +307,23 @@ function render() {
     }
   }
 
-  focusCellButton(focusRow, focusCol);
+  if (!isGenerating) {
+    focusCellButton(focusRow, focusCol);
+  }
 
-  if (solved) {
+  updateControlVisibility(solved);
+
+  if (isGenerating) {
+    els.winBanner.hidden = true;
+  } else if (solved) {
     els.winBanner.hidden = false;
-    setStatus("Puzzle solved! Pick another from the menu or click Next.");
-  } else if (!els.status.textContent.startsWith("Hint:")) {
+    setStatus("Puzzle solved! Generate a new board or pick another from the menu.");
+  } else if (!els.status.textContent.startsWith("Hint:") && !els.status.textContent.includes("Generating")) {
     const crownCount = board.flat().filter((s) => s === CELL_QUEEN).length;
     setStatus(`${crownCount} of ${size} crowns placed. Tap a cell: empty → × → ♛.`);
   }
 
-  els.btnUndo.disabled = history.length === 0;
+  els.btnUndo.disabled = isGenerating || history.length === 0;
 }
 
 init();

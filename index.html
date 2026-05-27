@@ -15,7 +15,7 @@
       <header class="header">
         <div>
           <h1>Queens Unlimited</h1>
-          <p class="subtitle">Unlimited play · stub puzzles · no external APIs</p>
+          <p class="subtitle">Unlimited play · built-in &amp; generated puzzles · no APIs</p>
         </div>
         <label class="puzzle-picker">
           <span>Puzzle</span>
@@ -43,13 +43,21 @@
 
       <div id="win-banner" class="win-banner" hidden>
         <p>♛ Puzzle complete!</p>
-        <button type="button" id="btn-next" class="btn primary">Next puzzle</button>
+        <div class="win-actions">
+          <button type="button" id="btn-next" class="btn primary">Next puzzle</button>
+          <button type="button" id="btn-generate-new" class="btn primary">
+            Generate new puzzle
+          </button>
+        </div>
       </div>
 
       <section class="controls">
         <button type="button" id="btn-undo" class="btn">Undo</button>
         <button type="button" id="btn-clear" class="btn">Clear</button>
         <button type="button" id="btn-hint" class="btn">Hint</button>
+        <button type="button" id="btn-give-up" class="btn btn-give-up">
+          Give up and try again
+        </button>
       </section>
 
       <section class="settings">
@@ -61,11 +69,21 @@
           <input type="checkbox" id="auto-x" />
           Auto-place × next to crowns
         </label>
+        <label class="puzzle-picker size-picker">
+          <span>Generate size</span>
+          <select id="generate-size" aria-label="Size for generated puzzles">
+            <option value="4">4×4</option>
+            <option value="5" selected>5×5</option>
+            <option value="6">6×6</option>
+            <option value="7">7×7</option>
+            <option value="8">8×8</option>
+          </select>
+        </label>
       </section>
 
       <footer class="footer">
         <p>
-          Inspired by LinkedIn Queens. This workshop build uses local stub data only —
+          Inspired by LinkedIn Queens. Generated boards are built in your browser —
           not affiliated with LinkedIn.
         </p>
       </footer>
